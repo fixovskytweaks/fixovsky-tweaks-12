@@ -1,0 +1,66 @@
+//! Extra Windows and privacy tweaks.
+use super::{action, registry, Tweak};
+
+pub fn windows() -> Vec<Tweak> {
+    vec![
+        registry("visual-effects", "Simpler visual effects",
+            "Turns off Aero Peek and icon label shadows.", false, true, "",
+            &[("HKCU:\\Software\\Microsoft\\Windows\\DWM", "'EnableAeroPeek'", "DWord", "0"),
+              ("HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced", "'ListviewShadow'", "DWord", "0")]),
+        registry("startup-sound", "Turn off startup sound",
+            "No sound when Windows starts.", true, true, "",
+            &[("HKLM:\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Authentication\\LogonUI\\BootAnimation", "'DisableStartupSound'", "DWord", "1")]),
+        registry("fast-menus", "Faster menus and app closing",
+            "Menus open sooner and apps get 5 seconds to close at shutdown. Save your work first.", false, true, "",
+            &[("HKCU:\\Control Panel\\Desktop", "'MenuShowDelay'", "String", "'100'"),
+              ("HKCU:\\Control Panel\\Desktop", "'WaitToKillAppTimeout'", "String", "'5000'")]),
+        registry("audio-ducking", "Keep volume during calls",
+            "Stops Windows lowering other sounds.", false, true, "",
+            &[("HKCU:\\Software\\Microsoft\\Multimedia\\Audio", "'UserDuckingPreference'", "DWord", "3")]),
+        registry("font-smoothing", "Turn on font smoothing",
+            "Smoother text.", false, true, "",
+            &[("HKCU:\\Control Panel\\Desktop", "'FontSmoothing'", "String", "'2'"),
+              ("HKCU:\\Control Panel\\Desktop", "'FontSmoothingType'", "DWord", "2")]),
+        registry("task-view", "Hide the Task View button",
+            "Cleaner taskbar.", false, true, "",
+            &[("HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced", "'ShowTaskViewButton'", "DWord", "0")]),
+        registry("dark-mode", "Use dark mode",
+            "Windows and apps use the dark theme.", false, false, "",
+            &[("HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Themes\\Personalize", "'AppsUseLightTheme'", "DWord", "0"),
+              ("HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Themes\\Personalize", "'SystemUsesLightTheme'", "DWord", "0")]),
+        action("temp-cleanup", "Delete old temporary files", "Removes your temp files older than a day. This cannot be undone.",
+            "Get-ChildItem $env:TEMP -File -Recurse -ErrorAction SilentlyContinue | Where-Object LastWriteTime -lt (Get-Date).AddDays(-1) | Remove-Item -Force -ErrorAction SilentlyContinue"),
+    ]
+}
+
+pub fn privacy() -> Vec<Tweak> {
+    vec![
+        registry("speech", "Turn off online speech recognition",
+            "Voice features that need the cloud stop working.", false, false, "",
+            &[("HKCU:\\Software\\Microsoft\\Speech_OneCore\\Settings\\OnlineSpeechPrivacy", "'HasAccepted'", "DWord", "0")]),
+        registry("app-access", "Block location, account info and app diagnostics",
+            "Apps that need these, such as maps and weather, lose them.", true, false, "",
+            &[("HKLM:\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\CapabilityAccessManager\\ConsentStore\\location", "'Value'", "String", "'Deny'"),
+              ("HKLM:\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\CapabilityAccessManager\\ConsentStore\\userAccountInformation", "'Value'", "String", "'Deny'"),
+              ("HKLM:\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\CapabilityAccessManager\\ConsentStore\\appDiagnostics", "'Value'", "String", "'Deny'")]),
+        registry("settings-sync", "Turn off settings sync",
+            "Settings no longer follow your Microsoft account.", true, true, "",
+            &[("HKLM:\\SOFTWARE\\Policies\\Microsoft\\Windows\\SettingSync", "'DisableSettingSync'", "DWord", "2"),
+              ("HKLM:\\SOFTWARE\\Policies\\Microsoft\\Windows\\SettingSync", "'DisableSettingSyncUserOverride'", "DWord", "1")]),
+        registry("search-history", "Turn off device search history",
+            "Search stops remembering this PC.", false, false, "",
+            &[("HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\SearchSettings", "'IsDeviceSearchHistoryEnabled'", "DWord", "0")]),
+        registry("lock-suggestions", "Turn off lock screen and Settings tips",
+            "Fewer promotions.", false, false, "",
+            &[("HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\ContentDeliveryManager", "'RotatingLockScreenOverlayEnabled'", "DWord", "0"),
+              ("HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\ContentDeliveryManager", "'SubscribedContent-338387Enabled'", "DWord", "0"),
+              ("HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\ContentDeliveryManager", "'SubscribedContent-353694Enabled'", "DWord", "0"),
+              ("HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\ContentDeliveryManager", "'SubscribedContent-353696Enabled'", "DWord", "0")]),
+        registry("remote-assistance", "Turn off Remote Assistance",
+            "Others can no longer be invited to help you this way.", true, false, "",
+            &[("HKLM:\\SYSTEM\\CurrentControlSet\\Control\\Remote Assistance", "'fAllowToGetHelp'", "DWord", "0")]),
+        registry("chrome-background", "Close Chrome fully",
+            "Chrome stops running after you close it. Chrome will say it is managed.", true, false, "",
+            &[("HKLM:\\SOFTWARE\\Policies\\Google\\Chrome", "'BackgroundModeEnabled'", "DWord", "0")]),
+    ]
+}
